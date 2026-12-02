@@ -12,44 +12,51 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.YearMonth;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Service
 public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
     private static final Logger LOG = LoggerFactory.getLogger(TrainerWorkloadServiceImpl.class);
-    private final Map<String, TrainerWorkload> trainers = new HashMap<>();
+    private final Map<String, TrainerWorkload> trainers = new ConcurrentHashMap<>();
 
     @Override
-    public synchronized void updateWorkload(WorkloadChange change) {
+    public void updateWorkload(WorkloadChange change) {
         YearMonth month = YearMonth.from(change.trainingDate());
-        TrainerWorkload trainer = trainers.get(change.trainerUsername());
-        Duration previous = trainer == null ? Duration.ZERO : trainer.duration(month);
-        if (change.action() == WorkloadChange.Action.DELETE
-                && (trainer == null || previous.compareTo(change.trainingDuration()) < 0)) {
-            throw new InvalidWorkloadChangeException();
-        }
-        Duration updated = change.action() == WorkloadChange.Action.ADD
-                ? previous.plus(change.trainingDuration()) : previous.minus(change.trainingDuration());
-        if (trainer == null) {
-            trainer = new TrainerWorkload(change.trainerUsername(), change.trainerFirstName(),
-                    change.trainerLastName(), change.active());
-            trainers.put(change.trainerUsername(), trainer);
-        }
-        trainer.updateProfile(change.trainerFirstName(), change.trainerLastName(), change.active());
-        trainer.setDuration(month, updated);
+        trainers.compute(change.trainerUsername(), (username, trainer) -> {
+            Duration previous = trainer == null ? Duration.ZERO : trainer.duration(month);
+            if (change.action() == WorkloadChange.Action.DELETE
+                    && (trainer == null || previous.compareTo(change.trainingDuration()) < 0)) {
+                throw new InvalidWorkloadChangeException();
+            }
+            Duration updated = change.action() == WorkloadChange.Action.ADD
+                    ? previous.plus(change.trainingDuration()) : previous.minus(change.trainingDuration());
+            if (trainer == null) {
+                trainer = new TrainerWorkload(username, change.trainerFirstName(),
+                        change.trainerLastName(), change.active());
+            }
+            trainer.updateProfile(change.trainerFirstName(), change.trainerLastName(), change.active());
+            trainer.setDuration(month, updated);
+            return trainer;
+        });
         LOG.info("Applied workload action={} period={} duration={}", change.action(), month, change.trainingDuration());
     }
 
     @Override
-    public synchronized MonthlySummary getMonthlyWorkload(String username, int year, int month) {
-        TrainerWorkload trainer = trainers.get(username);
-        if (trainer == null) {
+    public MonthlySummary getMonthlyWorkload(String username, int year, int month) {
+        YearMonth period = YearMonth.of(year, month);
+        AtomicReference<MonthlySummary> result = new AtomicReference<>();
+        trainers.computeIfPresent(username, (key, trainer) -> {
+            result.set(new MonthlySummary(trainer.username(), trainer.firstName(), trainer.lastName(),
+                    trainer.active(), period, trainer.duration(period)));
+            return trainer;
+        });
+        MonthlySummary summary = result.get();
+        if (summary == null) {
             throw new TrainerWorkloadNotFoundException(username);
         }
-        YearMonth period = YearMonth.of(year, month);
         LOG.info("Returning monthly workload period={}", period);
-        return new MonthlySummary(trainer.username(), trainer.firstName(), trainer.lastName(),
-                trainer.active(), period, trainer.duration(period));
+        return summary;
     }
 }

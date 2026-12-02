@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
-import java.util.Arrays;
 
 @Component
 public class JwtTokenValidator {
@@ -37,8 +36,7 @@ public class JwtTokenValidator {
             Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token);
             return true;
         } catch (JwtException | IllegalArgumentException exception) {
-            LOG.warn("JWT validation failed: {}; stack trace: {}",
-                    exception.getClass().getSimpleName(), Arrays.toString(exception.getStackTrace()));
+            LOG.error("JWT validation failed", exception);
             return false;
         }
     }

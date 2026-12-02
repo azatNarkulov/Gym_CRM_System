@@ -21,23 +21,27 @@ public class WorkloadExceptionHandler {
 
     @ExceptionHandler(TrainerWorkloadNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(TrainerWorkloadNotFoundException exception) {
+        LOG.error("Trainer workload not found", exception);
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("message", "Trainer workload not found"));
     }
 
     @ExceptionHandler(InvalidWorkloadChangeException.class)
     public ResponseEntity<Map<String, String>> handleInvalidChange(InvalidWorkloadChangeException exception) {
+        LOG.error("Invalid workload change", exception);
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", "Invalid workload change"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException exception) {
+        LOG.error("Invalid workload request", exception);
         return ResponseEntity.badRequest().body(Map.of("message", "Invalid workload request"));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<Map<String, String>> handleConstraintViolation(ConstraintViolationException exception) {
+        LOG.error("Invalid request parameters", exception);
         return ResponseEntity.badRequest().body(Map.of("message", "Invalid request parameters"));
     }
 
@@ -48,6 +52,7 @@ public class WorkloadExceptionHandler {
             WorkloadUsernameMismatchException.class
     })
     public ResponseEntity<Map<String, String>> handleMalformedRequest(Exception exception) {
+        LOG.error("Invalid request", exception);
         return ResponseEntity.badRequest().body(Map.of("message", "Invalid request"));
     }
 

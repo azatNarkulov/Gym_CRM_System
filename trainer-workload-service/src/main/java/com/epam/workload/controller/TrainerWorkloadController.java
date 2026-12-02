@@ -44,9 +44,13 @@ public class TrainerWorkloadController {
         if (!username.equals(request.trainerUsername())) {
             throw new WorkloadUsernameMismatchException();
         }
+        WorkloadChange.Action action = switch (request.actionType()) {
+            case ADD -> WorkloadChange.Action.ADD;
+            case DELETE -> WorkloadChange.Action.DELETE;
+        };
         service.updateWorkload(new WorkloadChange(username, request.trainerFirstName(),
                 request.trainerLastName(), request.isActive(), request.trainingDate(), request.trainingDuration(),
-                WorkloadChange.Action.valueOf(request.actionType().name())));
+                action));
         return ResponseEntity.ok().build();
     }
 

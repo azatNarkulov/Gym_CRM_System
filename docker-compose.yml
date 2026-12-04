@@ -1,4 +1,10 @@
 services:
+  activemq:
+    image: apache/activemq-classic:6.2.0
+    ports:
+      - "127.0.0.1:61616:61616"
+      - "127.0.0.1:8161:8161"
+
   db:
     image: postgres:16-alpine
     container_name: gym-crm-db
@@ -21,6 +27,8 @@ services:
     ports:
       - "8080:8080"
     depends_on:
+      activemq:
+        condition: service_started
       db:
         condition: service_healthy
       eureka-server:
@@ -31,7 +39,6 @@ services:
       SPRING_DATASOURCE_USERNAME: ${DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-      TRAINER_WORKLOAD_BASE_URL: http://trainer-workload
       EUREKA_CLIENT_ENABLED: "true"
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
     healthcheck:
@@ -48,10 +55,14 @@ services:
     ports:
       - "8081:8081"
     depends_on:
+      activemq:
+        condition: service_started
       eureka-server:
         condition: service_healthy
     environment:
       SERVER_PORT: 8081
+      SPRING_PROFILES_ACTIVE: docker
+      WORKLOAD_CONSUMERS: ${WORKLOAD_CONSUMERS:-2-10}
       JWT_SECRET: ${JWT_SECRET}
       EUREKA_CLIENT_ENABLED: "true"
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/

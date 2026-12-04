@@ -5,6 +5,9 @@ spring:
   profiles:
     active: local
 
+  activemq:
+    broker-url: ${ACTIVEMQ_BROKER_URL:tcp://localhost:61616}
+
   jpa:
     hibernate:
       ddl-auto: create-drop
@@ -29,9 +32,7 @@ management:
 
 trainer:
   workload:
-    base-url: ${TRAINER_WORKLOAD_BASE_URL:http://localhost:8081}
-    connect-timeout: ${TRAINER_WORKLOAD_CONNECT_TIMEOUT:1s}
-    read-timeout: ${TRAINER_WORKLOAD_READ_TIMEOUT:2s}
+    queue: ${TRAINER_WORKLOAD_QUEUE:trainer.workload}
 
 eureka:
   client:

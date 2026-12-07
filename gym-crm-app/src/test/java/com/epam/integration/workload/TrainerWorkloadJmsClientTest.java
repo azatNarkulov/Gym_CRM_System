@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 public class TrainerWorkloadJmsClientTest {
 
@@ -60,6 +61,14 @@ public class TrainerWorkloadJmsClientTest {
         doThrow(new JmsException("broker unavailable") {})
                 .when(jmsTemplate).convertAndSend(eq("trainer.workload"), any(), any(MessagePostProcessor.class));
         assertDoesNotThrow(() -> client.updateWorkload(request()));
+    }
+
+    @Test
+    public void shouldLogSerializationFailureAndNotPropagateIt() {
+        var clientWithoutDateSupport =
+                new TrainerWorkloadJmsClient(jmsTemplate, new ObjectMapper(), "trainer.workload");
+        assertDoesNotThrow(() -> clientWithoutDateSupport.updateWorkload(request()));
+        verifyNoInteractions(jmsTemplate);
     }
 
     private WorkloadUpdateRequest request() {

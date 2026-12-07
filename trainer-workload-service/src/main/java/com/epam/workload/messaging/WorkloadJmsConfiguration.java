@@ -14,14 +14,11 @@ public class WorkloadJmsConfiguration {
     public DefaultJmsListenerContainerFactory workloadListenerContainerFactory(
             DefaultJmsListenerContainerFactoryConfigurer configurer,
             ConnectionFactory connectionFactory,
-            @Value("${trainer.workload.consumer-concurrency:2-10}") String concurrency) {
+            @Value("${trainer.workload.consumer-concurrency}") String concurrency) {
         DefaultJmsListenerContainerFactory factory = new DefaultJmsListenerContainerFactory();
         configurer.configure(factory, connectionFactory);
 
-        String[] values = concurrency.split("-", 2);
-        int consumers = Integer.parseInt(values[0].trim());
-        factory.setConcurrency(consumers + "-" + (values.length == 2 ? values[1].trim() : values[0].trim()));
+        factory.setConcurrency(concurrency.trim());
         return factory;
     }
 }
-

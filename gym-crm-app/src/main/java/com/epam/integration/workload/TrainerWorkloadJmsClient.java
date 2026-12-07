@@ -32,15 +32,9 @@ public class TrainerWorkloadJmsClient implements TrainerWorkloadClient {
 
     @Override
     public void updateWorkload(WorkloadUpdateRequest request) {
-        final String json;
-        try {
-            json = objectMapper.writeValueAsString(request);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Unable to serialize workload message", e);
-        }
-
         String transactionId = MDC.get(TransactionIdFilter.MDC_KEY);
         try {
+            String json = objectMapper.writeValueAsString(request);
             jmsTemplate.convertAndSend(queue, json, message -> {
                 message.setStringProperty("JMSXGroupID", request.trainerUsername());
                 if (transactionId != null) {
@@ -49,7 +43,7 @@ public class TrainerWorkloadJmsClient implements TrainerWorkloadClient {
                 return message;
             });
             LOG.info("Published workload message: action={}", request.actionType());
-        } catch (JmsException e) {
+        } catch (JsonProcessingException | JmsException e) {
             LOG.error("Unable to publish trainer workload message for trainer={}; main operation will continue",
                     request.trainerUsername(), e);
         }

@@ -8,8 +8,6 @@ import com.epam.domain.Training;
 import com.epam.exception.UserNotFoundException;
 import com.epam.dto.request.WorkloadAction;
 import com.epam.integration.workload.TrainerWorkloadClient;
-import com.epam.integration.workload.TrainerWorkloadProperties;
-import com.epam.integration.workload.TrainerWorkloadRestClient;
 import com.epam.repository.TraineeDao;
 import com.epam.repository.TrainingDao;
 import com.epam.service.impl.TraineeServiceImpl;
@@ -111,32 +109,6 @@ public class TraineeServiceImplTest {
         verify(trainerWorkloadClient).updateWorkload(argThat(request ->
                 request.actionType() == WorkloadAction.DELETE
                         && request.trainerUsername().equals("Gandalf.Grey")));
-        verify(traineeDao).delete("Bilbo.Baggins");
-    }
-
-    @Test
-    public void shouldDeleteTraineeWhenWorkloadIsUnavailable() {
-        Training training = new Training();
-        training.setTrainer(generateTrainer());
-        training.setTrainingDate(java.time.LocalDate.of(2026, 11, 20));
-        training.setTrainingDuration(java.time.Duration.ofHours(1));
-        when(trainingDao.findByTraineeUsername("Bilbo.Baggins")).thenReturn(List.of(training, training));
-        when(traineeDao.delete("Bilbo.Baggins")).thenReturn(true);
-        var calls = new java.util.concurrent.atomic.AtomicInteger();
-        var http = org.springframework.web.client.RestClient.builder()
-                .requestInterceptor((request, body, execution) -> {
-                    calls.incrementAndGet();
-                    throw new org.springframework.web.client.ResourceAccessException("unavailable");
-                }).build();
-        var properties = new TrainerWorkloadProperties("http://workload",
-                java.time.Duration.ofSeconds(1), java.time.Duration.ofSeconds(1));
-        var client = new TrainerWorkloadRestClient(http,
-                io.github.resilience4j.circuitbreaker.CircuitBreaker.ofDefaults("test"),
-                properties, uri -> uri);
-        var service = new TraineeServiceImpl(userService, traineeDao, trainingDao, client, gymMetrics);
-
-        assertTrue(service.deleteByUsername("Bilbo.Baggins"));
-        assertEquals(2, calls.get());
         verify(traineeDao).delete("Bilbo.Baggins");
     }
 

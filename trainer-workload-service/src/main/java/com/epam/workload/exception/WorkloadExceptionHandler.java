@@ -2,6 +2,7 @@ package com.epam.workload.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -54,6 +55,13 @@ public class WorkloadExceptionHandler {
     public ResponseEntity<Map<String, String>> handleMalformedRequest(Exception exception) {
         LOG.error("Invalid request", exception);
         return ResponseEntity.badRequest().body(Map.of("message", "Invalid request"));
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<Map<String, String>> handleDatabaseFailure(DataAccessException exception) {
+        LOG.error("Trainer workload storage is unavailable", exception);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("message", "Trainer workload storage is unavailable"));
     }
 
     @ExceptionHandler(Exception.class)

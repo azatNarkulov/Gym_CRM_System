@@ -6,9 +6,15 @@ spring:
     name: trainer-workload
   activemq:
     broker-url: ${ACTIVEMQ_BROKER_URL:tcp://localhost:61616}
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/trainer-workload}
+      auto-index-creation: true
   autoconfigure:
     exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
 logging:
+  level:
+    com.epam.workload.service: DEBUG
   pattern:
     console: "%d{HH:mm:ss.SSS} [%thread] %-5level [%X{transactionId}] %logger{36} - %msg%n"
 
@@ -44,3 +50,6 @@ spring:
       on-profile: docker
   activemq:
     broker-url: ${ACTIVEMQ_BROKER_URL:tcp://activemq:61616}
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://mongo:27017/trainer-workload}

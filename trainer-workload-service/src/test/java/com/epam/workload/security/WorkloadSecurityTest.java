@@ -1,12 +1,14 @@
 package com.epam.workload.security;
 
 import com.epam.workload.filter.WorkloadTransactionIdFilter;
+import com.epam.workload.repository.TrainerSummaryRepository;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.crypto.SecretKey;
@@ -21,13 +23,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "JWT_SECRET=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         "spring.jms.listener.auto-startup=false",
-        "management.health.jms.enabled=false"
+        "management.health.jms.enabled=false",
+        "management.health.mongo.enabled=false",
+        "spring.data.mongodb.auto-index-creation=false"
 })
 @AutoConfigureMockMvc
 public class WorkloadSecurityTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private TrainerSummaryRepository repository;
 
     @Test
     public void shouldRejectWorkloadRequestWithoutBearerToken() throws Exception {

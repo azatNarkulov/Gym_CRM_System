@@ -47,6 +47,7 @@ public class TrainerWorkloadListener {
             MDC.put(WorkloadTransactionIdFilter.MDC_KEY, UUID.fromString(transactionId).toString());
         }
         try {
+            LOG.info("Received workload message: messageId={}", messageId);
             WorkloadUpdateRequest request = objectMapper.readValue(json, WorkloadUpdateRequest.class);
             var violations = validator.validate(request);
             if (!violations.isEmpty()) {

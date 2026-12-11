@@ -1,0 +1,75 @@
+name: gym-crm-integration-tests
+
+x-test-jwt-secret: &test-jwt-secret Z3ltLWNybS10ZXN0LXNlY3JldC1rZXktMDEyMzQ1Njc4OQ==
+
+services:
+  activemq:
+    image: apache/activemq-classic:6.2.0
+
+  mongo:
+    image: mongo:7.0
+    tmpfs:
+      - /data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gym-crm
+      POSTGRES_USER: gym_test
+      POSTGRES_PASSWORD: gym_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gym_test -d gym-crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ../gym-crm-app
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      activemq:
+        condition: service_started
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/gym-crm
+      SPRING_DATASOURCE_USERNAME: gym_test
+      SPRING_DATASOURCE_PASSWORD: gym_test
+      JWT_SECRET: *test-jwt-secret
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  trainer-workload:
+    build:
+      context: ../trainer-workload-service
+    ports:
+      - "127.0.0.1:18081:8081"
+    depends_on:
+      activemq:
+        condition: service_started
+      mongo:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8081
+      SPRING_PROFILES_ACTIVE: docker
+      JWT_SECRET: *test-jwt-secret
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s

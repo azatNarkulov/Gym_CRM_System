@@ -42,7 +42,7 @@ public class TrainerWorkloadJmsClient implements TrainerWorkloadClient {
                 }
                 return message;
             });
-            LOG.info("Published workload message: action={}", request.actionType());
+            LOG.info("Published workload message: trainer={} action={}", request.trainerUsername(), request.actionType());
         } catch (JsonProcessingException | JmsException e) {
             LOG.error("Unable to publish trainer workload message for trainer={}; main operation will continue",
                     request.trainerUsername(), e);

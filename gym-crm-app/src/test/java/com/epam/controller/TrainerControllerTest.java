@@ -81,7 +81,7 @@ public class TrainerControllerTest {
 
         Trainer created = new Trainer();
         created.setUsername("Bilbo.Baggins");
-        when(trainingTypeService.findByName(TrainingTypeName.FITNESS)).thenReturn(generateSpecialization());
+        when(trainingTypeService.findByName("FITNESS")).thenReturn(generateSpecialization());
         when(trainerService.add(any(Trainer.class))).thenReturn(new RegistrationResult(created, "password12"));
         when(jwtService.generateToken(created)).thenReturn("trainer-token");
 

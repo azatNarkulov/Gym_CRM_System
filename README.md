@@ -10,7 +10,7 @@
 | DB          | PostgreSQL 16                    |
 | Build       | Maven                            |
 | Logging     | SLF4J + Logback                  |
-| Testing     | JUnit 5, Mockito                 |
+| Testing     | JUnit 5, Mockito, Cucumber       |
 | API Docs    | Swagger / OpenAPI 3 (Springdoc)  |
 | Monitoring  | Spring Boot Actuator, Prometheus |
 

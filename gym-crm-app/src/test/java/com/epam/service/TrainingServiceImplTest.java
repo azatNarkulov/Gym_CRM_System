@@ -71,7 +71,7 @@ public class TrainingServiceImplTest {
 
         when(userService.findByUsername("Bilbo.Baggins")).thenReturn(trainee);
         when(userService.findByUsername("Gandalf.Grey")).thenReturn(trainer);
-        when(trainingTypeService.findByName(TrainingTypeName.FITNESS)).thenReturn(specialization);
+        when(trainingTypeService.findByName("FITNESS")).thenReturn(specialization);
         when(trainingDao.add(any(Training.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Training result = trainingService.add(request);

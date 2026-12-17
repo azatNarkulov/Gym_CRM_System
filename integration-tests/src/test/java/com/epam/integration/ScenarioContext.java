@@ -4,23 +4,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public class TestWorld {
-
-    public record RegisteredUser(String username, String token) {
-    }
+public class ScenarioContext {
 
     private final Map<String, RegisteredUser> usersByAlias = new HashMap<>();
     private ApiResponse lastResponse;
 
-    public String uniqueLastName(String lastName) {
+    public String createUniqueLastName(String lastName) {
         return lastName + UUID.randomUUID().toString().substring(0, 8);
     }
 
-    public void rememberUser(String alias, RegisteredUser user) {
+    public void saveUser(String alias, RegisteredUser user) {
         usersByAlias.put(alias, user);
     }
 
-    public RegisteredUser user(String alias) {
+    public RegisteredUser getUser(String alias) {
         RegisteredUser user = usersByAlias.get(alias);
         if (user == null) {
             throw new IllegalStateException("User is not registered in this scenario: " + alias);

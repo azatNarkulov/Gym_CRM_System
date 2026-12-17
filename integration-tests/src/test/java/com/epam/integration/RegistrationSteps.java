@@ -9,29 +9,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class RegistrationSteps {
 
     private final HttpApi api;
-    private final TestWorld world;
+    private final ScenarioContext scenarioContext;
 
-    public RegistrationSteps(HttpApi api, TestWorld world) {
+    public RegistrationSteps(HttpApi api, ScenarioContext scenarioContext) {
         this.api = api;
-        this.world = world;
+        this.scenarioContext = scenarioContext;
     }
 
     @Given("a trainee {string} is registered")
-    public void aTraineeIsRegistered(String alias) {
-        register(alias, "/api/trainees/register", Map.of(
-                "firstName", alias, "lastName", world.uniqueLastName("Trainee")));
+    public void registerTrainee(String alias) {
+        registerUser(alias, "/api/trainees/register", Map.of(
+                "firstName", alias, "lastName", scenarioContext.createUniqueLastName("Trainee")));
     }
 
     @Given("a trainer {string} with specialization {string} is registered")
-    public void aTrainerIsRegistered(String alias, String specialization) {
-        register(alias, "/api/trainers/register", Map.of(
-                "firstName", alias, "lastName", world.uniqueLastName("Trainer"), "specialization", specialization));
+    public void registerTrainer(String alias, String specialization) {
+        registerUser(alias, "/api/trainers/register", Map.of(
+                "firstName", alias, "lastName", scenarioContext.createUniqueLastName("Trainer"),
+                "specialization", specialization));
     }
 
-    private void register(String alias, String path, Map<String, String> body) {
+    private void registerUser(String alias, String path, Map<String, String> body) {
         ApiResponse response = api.callGymCrm("POST", path, body, null);
         assertThat(response.status()).isEqualTo(200);
-        world.rememberUser(alias, new TestWorld.RegisteredUser(
+        scenarioContext.saveUser(alias, new RegisteredUser(
                 response.body().get("username").asText(), response.body().get("token").asText()));
     }
 }

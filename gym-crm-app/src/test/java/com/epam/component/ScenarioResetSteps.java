@@ -9,7 +9,7 @@ import java.util.List;
 
 public class ScenarioResetSteps {
 
-    private static final String SEEDED_TABLE = "TRAINING_TYPES";
+    private static final String SEEDED_TABLE = "training_types";
 
     private final JdbcTemplate jdbcTemplate;
     private final TrainerWorkloadJmsClient workloadJmsClient;
@@ -23,11 +23,9 @@ public class ScenarioResetSteps {
     public void startFromCleanState() {
         Mockito.reset(workloadJmsClient);
         List<String> tables = jdbcTemplate.queryForList(
-                "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES "
-                        + "WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> ?",
+                "SELECT table_name FROM information_schema.tables "
+                        + "WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> ?",
                 String.class, SEEDED_TABLE);
-        jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY FALSE");
-        tables.forEach(table -> jdbcTemplate.execute("DELETE FROM " + table));
-        jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY TRUE");
+        jdbcTemplate.execute("TRUNCATE TABLE " + String.join(", ", tables) + " CASCADE");
     }
 }

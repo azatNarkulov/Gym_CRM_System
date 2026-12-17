@@ -28,64 +28,64 @@ public class RegistrationSteps {
     }
 
     @Given("a trainee {string} is registered")
-    public void aTraineeIsRegistered(String fullName) throws Exception {
-        rememberRegistration(fullName, registerTrainee(fullName));
+    public void registerTrainee(String fullName) throws Exception {
+        saveRegisteredUser(fullName, sendTraineeRegistrationRequest(fullName));
     }
 
     @Given("a trainer {string} with specialization {string} is registered")
-    public void aTrainerIsRegistered(String fullName, String specialization) throws Exception {
-        rememberRegistration(fullName, registerTrainer(fullName, specialization));
+    public void registerTrainer(String fullName, String specialization) throws Exception {
+        saveRegisteredUser(fullName, sendTrainerRegistrationRequest(fullName, specialization));
     }
 
     @When("a trainee registers as {string}")
-    public void aTraineeRegistersAs(String fullName) throws Exception {
-        context.setResponse(registerTrainee(fullName));
+    public void requestTraineeRegistration(String fullName) throws Exception {
+        context.setResponse(sendTraineeRegistrationRequest(fullName));
     }
 
     @When("a trainee registers with first name {string} and last name {string}")
-    public void aTraineeRegistersWithNames(String firstName, String lastName) throws Exception {
+    public void requestTraineeRegistrationWithNames(String firstName, String lastName) throws Exception {
         Map<String, Object> body = Map.of("firstName", firstName, "lastName", lastName);
         context.setResponse(apiClient.send(HttpMethod.POST, "/api/trainees/register", body, null));
     }
 
     @When("a trainer registers as {string} with specialization {string}")
-    public void aTrainerRegistersAs(String fullName, String specialization) throws Exception {
-        context.setResponse(registerTrainer(fullName, specialization));
+    public void requestTrainerRegistration(String fullName, String specialization) throws Exception {
+        context.setResponse(sendTrainerRegistrationRequest(fullName, specialization));
     }
 
     @When("a trainer registers as {string} without a specialization")
-    public void aTrainerRegistersWithoutSpecialization(String fullName) throws Exception {
-        Map<String, Object> body = new HashMap<>(namesOf(fullName));
+    public void requestTrainerRegistrationWithoutSpecialization(String fullName) throws Exception {
+        Map<String, Object> body = new HashMap<>(splitFullName(fullName));
         context.setResponse(apiClient.send(HttpMethod.POST, "/api/trainers/register", body, null));
     }
 
     @Then("the response contains username {string}, a password and a token")
-    public void theResponseContainsCredentials(String expectedUsername) throws Exception {
+    public void checkResponseContainsCredentials(String expectedUsername) throws Exception {
         context.getResponse()
                 .andExpect(jsonPath("$.username").value(expectedUsername))
                 .andExpect(jsonPath("$.password").value(not(emptyOrNullString())))
                 .andExpect(jsonPath("$.token").value(not(emptyOrNullString())));
     }
 
-    private ResultActions registerTrainee(String fullName) throws Exception {
-        return apiClient.send(HttpMethod.POST, "/api/trainees/register", namesOf(fullName), null);
+    private ResultActions sendTraineeRegistrationRequest(String fullName) throws Exception {
+        return apiClient.send(HttpMethod.POST, "/api/trainees/register", splitFullName(fullName), null);
     }
 
-    private ResultActions registerTrainer(String fullName, String specialization) throws Exception {
-        Map<String, Object> body = new HashMap<>(namesOf(fullName));
+    private ResultActions sendTrainerRegistrationRequest(String fullName, String specialization) throws Exception {
+        Map<String, Object> body = new HashMap<>(splitFullName(fullName));
         body.put("specialization", specialization);
         return apiClient.send(HttpMethod.POST, "/api/trainers/register", body, null);
     }
 
-    private Map<String, Object> namesOf(String fullName) {
+    private Map<String, Object> splitFullName(String fullName) {
         String[] names = fullName.split(" ", 2);
         return Map.of("firstName", names[0], "lastName", names[1]);
     }
 
-    private void rememberRegistration(String fullName, ResultActions registration) throws Exception {
+    private void saveRegisteredUser(String fullName, ResultActions registration) throws Exception {
         String content = registration.andReturn().getResponse().getContentAsString();
         JsonNode json = objectMapper.readTree(content);
-        context.rememberUser(fullName, new RegisteredUser(
+        context.saveUser(fullName, new RegisteredUser(
                 json.get("username").asText(), json.get("password").asText(), json.get("token").asText()));
     }
 }

@@ -14,21 +14,21 @@ public class WorkloadSteps {
     private static final Duration MESSAGE_ABSENCE_WAIT = Duration.ofSeconds(3);
 
     private final HttpApi api;
-    private final TestWorld world;
+    private final ScenarioContext scenarioContext;
 
-    public WorkloadSteps(HttpApi api, TestWorld world) {
+    public WorkloadSteps(HttpApi api, ScenarioContext scenarioContext) {
         this.api = api;
-        this.world = world;
+        this.scenarioContext = scenarioContext;
     }
 
     @When("the workload of trainer {string} for year {int} and month {int} is requested without a token")
-    public void theWorkloadIsRequestedWithoutToken(String trainer, int year, int month) {
-        world.setLastResponse(requestWorkload(trainer, year, month, null));
+    public void requestWorkloadWithoutToken(String trainer, int year, int month) {
+        scenarioContext.setLastResponse(requestWorkload(trainer, year, month, null));
     }
 
     @Then("the workload of trainer {string} for year {int} and month {int} becomes {double} hours")
-    public void theWorkloadBecomes(String trainer, int year, int month, double expectedHours) {
-        String token = world.user(trainer).token();
+    public void waitForWorkloadHours(String trainer, int year, int month, double expectedHours) {
+        String token = scenarioContext.getUser(trainer).token();
         await().atMost(MESSAGE_PROCESSING_TIMEOUT).pollInterval(Duration.ofMillis(500)).untilAsserted(() -> {
             ApiResponse response = requestWorkload(trainer, year, month, token);
             assertThat(response.status()).isEqualTo(200);
@@ -38,15 +38,15 @@ public class WorkloadSteps {
     }
 
     @Then("the workload service has no record of trainer {string} for year {int} and month {int}")
-    public void theWorkloadServiceHasNoRecord(String trainer, int year, int month) {
-        String token = world.user(trainer).token();
+    public void checkWorkloadNotRecorded(String trainer, int year, int month) {
+        String token = scenarioContext.getUser(trainer).token();
         await().during(MESSAGE_ABSENCE_WAIT).atMost(MESSAGE_ABSENCE_WAIT.plusSeconds(2)).untilAsserted(() ->
                 assertThat(requestWorkload(trainer, year, month, token).status()).isEqualTo(404));
     }
 
     private ApiResponse requestWorkload(String trainer, int year, int month, String bearerToken) {
         String path = "/api/trainers/%s/workload?year=%d&month=%d"
-                .formatted(world.user(trainer).username(), year, month);
+                .formatted(scenarioContext.getUser(trainer).username(), year, month);
         return api.callWorkload("GET", path, bearerToken);
     }
 }

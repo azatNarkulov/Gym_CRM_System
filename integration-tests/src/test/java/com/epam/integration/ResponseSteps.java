@@ -6,14 +6,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class ResponseSteps {
 
-    private final TestWorld world;
+    private final ScenarioContext scenarioContext;
 
-    public ResponseSteps(TestWorld world) {
-        this.world = world;
+    public ResponseSteps(ScenarioContext scenarioContext) {
+        this.scenarioContext = scenarioContext;
     }
 
     @Then("the response status is {int}")
-    public void theResponseStatusIs(int expectedStatus) {
-        assertThat(world.getLastResponse().status()).isEqualTo(expectedStatus);
+    public void checkResponseStatus(int expectedStatus) {
+        assertThat(scenarioContext.getLastResponse().status()).isEqualTo(expectedStatus);
     }
 }

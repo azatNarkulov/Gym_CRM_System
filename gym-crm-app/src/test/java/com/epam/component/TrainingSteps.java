@@ -20,55 +20,56 @@ public class TrainingSteps {
     }
 
     @Given("trainee {string} has booked a {string} training {string} with trainer {string} on {string} lasting {string}")
-    public void traineeHasBookedATraining(String trainee, String type, String name, String trainer, String date,
+    public void prepareBookedTraining(String trainee, String type, String name, String trainer, String date,
             String duration) throws Exception {
-        bookTraining(trainee, type, name, trainer, date, duration);
+        sendTrainingBookingRequest(trainee, type, name, trainer, date, duration);
     }
 
     @When("trainee {string} books a {string} training {string} with trainer {string} on {string} lasting {string}")
-    public void traineeBooksATraining(String trainee, String type, String name, String trainer, String date,
+    public void bookTraining(String trainee, String type, String name, String trainer, String date,
             String duration) throws Exception {
-        bookTraining(trainee, type, name, trainer, date, duration);
+        sendTrainingBookingRequest(trainee, type, name, trainer, date, duration);
     }
 
     @When("an anonymous client books a {string} training {string} with trainer {string} on {string} lasting {string}")
-    public void anAnonymousClientBooksATraining(String type, String name, String trainer, String date,
+    public void bookTrainingWithoutToken(String type, String name, String trainer, String date,
             String duration) throws Exception {
         context.setResponse(apiClient.send(HttpMethod.POST, "/api/trainings",
-                trainingBody("nobody", type, name, trainer, date, duration), null));
+                createTrainingBody("nobody", type, name, trainer, date, duration), null));
     }
 
     @When("{string} requests the trainings of trainee {string}")
-    public void requestsTheTrainingsOfTrainee(String requester, String owner) throws Exception {
+    public void requestTraineeTrainings(String requester, String owner) throws Exception {
         requestTrainings("/api/trainees/", requester, owner);
     }
 
     @When("{string} requests the trainings of trainer {string}")
-    public void requestsTheTrainingsOfTrainer(String requester, String owner) throws Exception {
+    public void requestTrainerTrainings(String requester, String owner) throws Exception {
         requestTrainings("/api/trainers/", requester, owner);
     }
 
     @Then("the response lists the training {string}")
-    public void theResponseListsTheTraining(String trainingName) throws Exception {
+    public void checkResponseListsTraining(String trainingName) throws Exception {
         context.getResponse().andExpect(jsonPath("$[0].trainingName").value(trainingName));
     }
 
-    private void bookTraining(String trainee, String type, String name, String trainer, String date,
+    private void sendTrainingBookingRequest(String trainee, String type, String name, String trainer, String date,
             String duration) throws Exception {
-        RegisteredUser user = context.user(trainee);
+        RegisteredUser user = context.getUser(trainee);
         context.setResponse(apiClient.send(HttpMethod.POST, "/api/trainings",
-                trainingBody(user.username(), type, name, context.usernameOf(trainer), date, duration),
+                createTrainingBody(user.username(), type, name, context.resolveUsername(trainer), date, duration),
                 user.token()));
     }
 
-    private Map<String, String> trainingBody(String traineeUsername, String type, String name,
+    private Map<String, String> createTrainingBody(String traineeUsername, String type, String name,
             String trainerUsername, String date, String duration) {
         return Map.of("traineeUsername", traineeUsername, "trainerUsername", trainerUsername,
                 "trainingName", name, "trainingDate", date, "trainingDuration", duration, "trainingType", type);
     }
 
     private void requestTrainings(String basePath, String requester, String owner) throws Exception {
-        context.setResponse(apiClient.send(HttpMethod.GET, basePath + context.usernameOf(owner) + "/trainings", null,
-                context.user(requester).token()));
+        context.setResponse(apiClient.send(HttpMethod.GET,
+                basePath + context.resolveUsername(owner) + "/trainings", null,
+                context.getUser(requester).token()));
     }
 }

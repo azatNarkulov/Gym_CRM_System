@@ -14,12 +14,12 @@ public class CommonSteps {
     }
 
     @Then("the response status is {int}")
-    public void theResponseStatusIs(int expectedStatus) throws Exception {
+    public void checkResponseStatus(int expectedStatus) throws Exception {
         context.getResponse().andExpect(status().is(expectedStatus));
     }
 
     @Then("the response message is {string}")
-    public void theResponseMessageIs(String expectedMessage) throws Exception {
+    public void checkResponseMessage(String expectedMessage) throws Exception {
         context.getResponse().andExpect(jsonPath("$.message").value(expectedMessage));
     }
 }

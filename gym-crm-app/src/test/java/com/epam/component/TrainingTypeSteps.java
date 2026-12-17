@@ -19,17 +19,18 @@ public class TrainingTypeSteps {
     }
 
     @When("{string} requests the training types")
-    public void requestsTheTrainingTypes(String requester) throws Exception {
-        context.setResponse(apiClient.send(HttpMethod.GET, TRAINING_TYPES_PATH, null, context.user(requester).token()));
+    public void requestTrainingTypes(String requester) throws Exception {
+        context.setResponse(
+                apiClient.send(HttpMethod.GET, TRAINING_TYPES_PATH, null, context.getUser(requester).token()));
     }
 
     @When("an anonymous client requests the training types")
-    public void anAnonymousClientRequestsTheTrainingTypes() throws Exception {
+    public void requestTrainingTypesWithoutToken() throws Exception {
         context.setResponse(apiClient.send(HttpMethod.GET, TRAINING_TYPES_PATH, null, null));
     }
 
     @Then("the response lists {int} training types")
-    public void theResponseListsTrainingTypes(int count) throws Exception {
+    public void checkTrainingTypesCount(int count) throws Exception {
         context.getResponse().andExpect(jsonPath("$.length()").value(count));
     }
 }

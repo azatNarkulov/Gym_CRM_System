@@ -19,67 +19,71 @@ public class ProfileSteps {
     }
 
     @When("{string} requests the trainee profile of {string}")
-    public void requestsTheTraineeProfile(String requester, String owner) throws Exception {
-        context.setResponse(apiClient.send(HttpMethod.GET, "/api/trainees/" + context.usernameOf(owner), null,
-                context.user(requester).token()));
+    public void requestTraineeProfile(String requester, String owner) throws Exception {
+        context.setResponse(apiClient.send(HttpMethod.GET, "/api/trainees/" + context.resolveUsername(owner), null,
+                context.getUser(requester).token()));
     }
 
     @When("{string} requests the trainer profile of {string}")
-    public void requestsTheTrainerProfile(String requester, String owner) throws Exception {
-        context.setResponse(apiClient.send(HttpMethod.GET, "/api/trainers/" + context.usernameOf(owner), null,
-                context.user(requester).token()));
+    public void requestTrainerProfile(String requester, String owner) throws Exception {
+        context.setResponse(apiClient.send(HttpMethod.GET, "/api/trainers/" + context.resolveUsername(owner), null,
+                context.getUser(requester).token()));
     }
 
     @When("an anonymous client requests the trainee profile of {string}")
-    public void anAnonymousClientRequestsTheTraineeProfile(String owner) throws Exception {
-        context.setResponse(apiClient.send(HttpMethod.GET, "/api/trainees/" + context.usernameOf(owner), null, null));
+    public void requestTraineeProfileWithoutToken(String owner) throws Exception {
+        context.setResponse(
+                apiClient.send(HttpMethod.GET, "/api/trainees/" + context.resolveUsername(owner), null, null));
     }
 
     @When("{string} updates their trainee profile with first name {string} and last name {string}")
-    public void updatesTheirTraineeProfile(String owner, String firstName, String lastName) throws Exception {
-        updateProfile("/api/trainees/", owner, firstName, lastName);
+    public void updateTraineeProfile(String owner, String firstName, String lastName) throws Exception {
+        sendProfileUpdateRequest("/api/trainees/", owner, firstName, lastName);
     }
 
     @When("{string} updates their trainer profile with first name {string} and last name {string}")
-    public void updatesTheirTrainerProfile(String owner, String firstName, String lastName) throws Exception {
-        updateProfile("/api/trainers/", owner, firstName, lastName);
+    public void updateTrainerProfile(String owner, String firstName, String lastName) throws Exception {
+        sendProfileUpdateRequest("/api/trainers/", owner, firstName, lastName);
     }
 
     @When("{string} deletes the trainee profile of {string}")
-    public void deletesTheTraineeProfile(String requester, String owner) throws Exception {
-        context.setResponse(apiClient.send(HttpMethod.DELETE, "/api/trainees/" + context.usernameOf(owner), null,
-                context.user(requester).token()));
+    public void deleteTraineeProfile(String requester, String owner) throws Exception {
+        context.setResponse(apiClient.send(HttpMethod.DELETE, "/api/trainees/" + context.resolveUsername(owner), null,
+                context.getUser(requester).token()));
     }
 
     @When("{string} sets the trainee status of {string} to {word}")
-    public void setsTheTraineeStatus(String requester, String owner, String status) throws Exception {
-        setStatus("/api/trainees/", requester, owner, status);
+    public void setTraineeStatus(String requester, String owner, String status) throws Exception {
+        sendStatusChangeRequest("/api/trainees/", requester, owner, status);
     }
 
     @When("{string} sets the trainer status of {string} to {word}")
-    public void setsTheTrainerStatus(String requester, String owner, String status) throws Exception {
-        setStatus("/api/trainers/", requester, owner, status);
+    public void setTrainerStatus(String requester, String owner, String status) throws Exception {
+        sendStatusChangeRequest("/api/trainers/", requester, owner, status);
     }
 
     @Then("the response shows first name {string}")
-    public void theResponseShowsFirstName(String firstName) throws Exception {
+    public void checkResponseFirstName(String firstName) throws Exception {
         context.getResponse().andExpect(jsonPath("$.firstName").value(firstName));
     }
 
     @Then("the response shows the profile of {string}")
-    public void theResponseShowsTheProfileOf(String owner) throws Exception {
-        context.getResponse().andExpect(jsonPath("$.username").value(context.usernameOf(owner)));
+    public void checkResponseProfileOwner(String owner) throws Exception {
+        context.getResponse().andExpect(jsonPath("$.username").value(context.resolveUsername(owner)));
     }
 
-    private void updateProfile(String basePath, String owner, String firstName, String lastName) throws Exception {
-        RegisteredUser user = context.user(owner);
+    private void sendProfileUpdateRequest(String basePath, String owner, String firstName, String lastName)
+            throws Exception {
+        RegisteredUser user = context.getUser(owner);
         Map<String, Object> body = Map.of("firstName", firstName, "lastName", lastName, "isActive", true);
         context.setResponse(apiClient.send(HttpMethod.PUT, basePath + user.username(), body, user.token()));
     }
 
-    private void setStatus(String basePath, String requester, String owner, String status) throws Exception {
+    private void sendStatusChangeRequest(String basePath, String requester, String owner, String status)
+            throws Exception {
         Map<String, Object> body = Map.of("isActive", "active".equals(status));
-        context.setResponse(apiClient.send(HttpMethod.PATCH, basePath + context.usernameOf(owner) + "/activate", body,
-                context.user(requester).token()));
+        context.setResponse(apiClient.send(HttpMethod.PATCH,
+                basePath + context.resolveUsername(owner) + "/activate", body,
+                context.getUser(requester).token()));
     }
 }

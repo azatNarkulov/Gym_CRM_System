@@ -18,7 +18,7 @@ final class TestJwt {
 
     static String createToken(String username) {
         Instant issuedAt = Instant.now();
-        return createToken(username, serviceKey(), issuedAt, issuedAt.plusSeconds(TOKEN_LIFETIME_SECONDS));
+        return createToken(username, createServiceKey(), issuedAt, issuedAt.plusSeconds(TOKEN_LIFETIME_SECONDS));
     }
 
     private static String createToken(String username, SecretKey key, Instant issuedAt, Instant expiresAt) {
@@ -30,7 +30,7 @@ final class TestJwt {
                 .compact();
     }
 
-    private static SecretKey serviceKey() {
+    private static SecretKey createServiceKey() {
         return Keys.hmacShaKeyFor(Base64.getDecoder().decode(SECRET));
     }
 }

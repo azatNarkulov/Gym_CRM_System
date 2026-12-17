@@ -21,22 +21,23 @@ public class TrainerAssignmentSteps {
     }
 
     @When("{string} requests the trainers not assigned to {string}")
-    public void requestsTheTrainersNotAssigned(String requester, String trainee) throws Exception {
+    public void requestNotAssignedTrainers(String requester, String trainee) throws Exception {
         context.setResponse(apiClient.send(HttpMethod.GET,
-                "/api/trainees/" + context.usernameOf(trainee) + "/trainers/not-assigned", null,
-                context.user(requester).token()));
+                "/api/trainees/" + context.resolveUsername(trainee) + "/trainers/not-assigned", null,
+                context.getUser(requester).token()));
     }
 
     @When("trainee {string} assigns the trainer {string}")
-    public void traineeAssignsTheTrainer(String trainee, String trainer) throws Exception {
-        RegisteredUser user = context.user(trainee);
-        Map<String, Object> body = Map.of("trainers", List.of(Map.of("trainerUsername", context.usernameOf(trainer))));
+    public void assignTrainer(String trainee, String trainer) throws Exception {
+        RegisteredUser user = context.getUser(trainee);
+        Map<String, Object> body = Map.of("trainers",
+                List.of(Map.of("trainerUsername", context.resolveUsername(trainer))));
         context.setResponse(apiClient.send(HttpMethod.PUT, "/api/trainees/" + user.username() + "/trainers", body,
                 user.token()));
     }
 
     @Then("the response lists trainer {string}")
-    public void theResponseListsTrainer(String trainer) throws Exception {
-        context.getResponse().andExpect(jsonPath("$[*].username", hasItem(context.usernameOf(trainer))));
+    public void checkResponseListsTrainer(String trainer) throws Exception {
+        context.getResponse().andExpect(jsonPath("$[*].username", hasItem(context.resolveUsername(trainer))));
     }
 }

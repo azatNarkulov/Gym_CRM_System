@@ -10,35 +10,36 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class TrainingSteps {
 
     private final HttpApi api;
-    private final TestWorld world;
+    private final ScenarioContext scenarioContext;
 
-    public TrainingSteps(HttpApi api, TestWorld world) {
+    public TrainingSteps(HttpApi api, ScenarioContext scenarioContext) {
         this.api = api;
-        this.world = world;
+        this.scenarioContext = scenarioContext;
     }
 
     @Given("trainee {string} has booked a training with trainer {string} on {string} lasting {string}")
-    public void traineeHasBookedATraining(String trainee, String trainer, String date, String duration) {
-        ApiResponse response = bookTraining(trainee, trainer, date, duration);
+    public void prepareBookedTraining(String trainee, String trainer, String date, String duration) {
+        ApiResponse response = sendTrainingBookingRequest(trainee, trainer, date, duration);
         assertThat(response.status()).isEqualTo(200);
     }
 
     @When("trainee {string} books a training with trainer {string} on {string} lasting {string}")
-    public void traineeBooksATraining(String trainee, String trainer, String date, String duration) {
-        world.setLastResponse(bookTraining(trainee, trainer, date, duration));
+    public void bookTraining(String trainee, String trainer, String date, String duration) {
+        scenarioContext.setLastResponse(sendTrainingBookingRequest(trainee, trainer, date, duration));
     }
 
     @When("trainee {string} deletes their profile")
-    public void traineeDeletesTheirProfile(String trainee) {
-        TestWorld.RegisteredUser user = world.user(trainee);
-        world.setLastResponse(api.callGymCrm("DELETE", "/api/trainees/" + user.username(), null, user.token()));
+    public void deleteTraineeProfile(String trainee) {
+        RegisteredUser user = scenarioContext.getUser(trainee);
+        scenarioContext.setLastResponse(
+                api.callGymCrm("DELETE", "/api/trainees/" + user.username(), null, user.token()));
     }
 
-    private ApiResponse bookTraining(String trainee, String trainer, String date, String duration) {
-        TestWorld.RegisteredUser traineeUser = world.user(trainee);
+    private ApiResponse sendTrainingBookingRequest(String trainee, String trainer, String date, String duration) {
+        RegisteredUser traineeUser = scenarioContext.getUser(trainee);
         Map<String, String> body = Map.of(
                 "traineeUsername", traineeUser.username(),
-                "trainerUsername", world.user(trainer).username(),
+                "trainerUsername", scenarioContext.getUser(trainer).username(),
                 "trainingName", "Integration training",
                 "trainingDate", date,
                 "trainingDuration", duration,

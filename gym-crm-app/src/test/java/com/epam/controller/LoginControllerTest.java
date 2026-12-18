@@ -10,6 +10,7 @@ import com.epam.service.TokenBlacklistService;
 import com.epam.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -153,5 +155,16 @@ public class LoginControllerTest {
         mockMvc.perform(post("/api/logout").header("Authorization", "Bearer " + mockToken)).andExpect(status().isOk());
 
         verify(tokenBlacklistService).blacklist(eq("some-jti"), any(Instant.class));
+    }
+
+    @Test
+    public void shouldReturn200WhenLogoutWithInvalidToken() throws Exception {
+        String invalidToken = "invalid.jwt.token";
+        when(jwtService.parse(invalidToken)).thenThrow(new JwtException("Invalid token"));
+
+        mockMvc.perform(post("/api/logout").header("Authorization", "Bearer " + invalidToken))
+                .andExpect(status().isOk());
+
+        verify(tokenBlacklistService, never()).blacklist(any(), any());
     }
 }

@@ -3,7 +3,6 @@ package com.epam.service.impl;
 import com.epam.actuator.GymMetrics;
 import com.epam.domain.Trainee;
 import com.epam.domain.Trainer;
-import com.epam.domain.TrainingTypeName;
 import com.epam.dto.TrainingFilterDTO;
 import com.epam.domain.Training;
 import com.epam.dto.request.AddTrainingRequest;
@@ -58,7 +57,7 @@ public class TrainingServiceImpl implements TrainingService {
         training.setTrainingName(request.getTrainingName());
         training.setTrainingDate(request.getTrainingDate());
         training.setTrainingDuration(request.getTrainingDuration());
-        training.setTrainingType(trainingTypeService.findByName(TrainingTypeName.valueOf(request.getTrainingType())));
+        training.setTrainingType(trainingTypeService.findByName(request.getTrainingType()));
 
         Training saved = trainingDao.add(training);
         trainerWorkloadClient.updateWorkload(

@@ -9,10 +9,13 @@ import com.epam.service.LoginAttemptService;
 import com.epam.service.TokenBlacklistService;
 import com.epam.service.UserService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -33,6 +36,7 @@ import java.time.Instant;
 @RestController
 @RequestMapping("/api")
 public class LoginController {
+    private static final Logger LOG = LoggerFactory.getLogger(LoginController.class);
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
@@ -90,8 +94,8 @@ public class LoginController {
                 Instant expiration = claims.getExpiration().toInstant();
 
                 tokenBlacklistService.blacklist(jti, expiration);
-            } catch (Exception e) {
-
+            } catch (JwtException | IllegalArgumentException e) {
+                LOG.error("Failed to blacklist token on logout", e);
             }
         }
         return ResponseEntity.ok().build();

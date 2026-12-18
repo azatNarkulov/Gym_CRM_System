@@ -4,7 +4,6 @@ import com.epam.domain.RegistrationResult;
 import com.epam.domain.Trainer;
 import com.epam.domain.Training;
 import com.epam.domain.TrainingType;
-import com.epam.domain.TrainingTypeName;
 import com.epam.dto.TrainingFilterDTO;
 import com.epam.dto.request.ActivationRequest;
 import com.epam.dto.request.TrainerRegistrationRequest;
@@ -58,7 +57,7 @@ public class TrainerController {
     @PostMapping("/register")
     public ResponseEntity<RegistrationResponse> register(
             @Valid @RequestBody TrainerRegistrationRequest request) {
-        TrainingType specialization = trainingTypeService.findByName(TrainingTypeName.valueOf(request.getSpecialization()));
+        TrainingType specialization = trainingTypeService.findByName(request.getSpecialization());
 
         Trainer trainer = new Trainer();
         trainer.setFirstName(request.getFirstName());

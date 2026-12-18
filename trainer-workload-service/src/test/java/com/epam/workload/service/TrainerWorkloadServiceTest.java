@@ -1,8 +1,10 @@
 package com.epam.workload.service;
 
+import com.epam.workload.domain.MonthSummary;
 import com.epam.workload.domain.MonthlySummary;
 import com.epam.workload.domain.TrainerSummary;
 import com.epam.workload.domain.WorkloadChange;
+import com.epam.workload.domain.YearSummary;
 import com.epam.workload.exception.InvalidWorkloadChangeException;
 import com.epam.workload.exception.TrainerWorkloadNotFoundException;
 import com.epam.workload.repository.TrainerSummaryRepository;
@@ -48,8 +50,8 @@ class TrainerWorkloadServiceTest {
         assertEquals("trainer.username", saved.getUsername());
         assertEquals("First", saved.getFirstName());
         assertEquals("Last", saved.getLastName());
-        assertTrue(saved.isStatus());
-        assertEquals(5400, saved.getDurationSeconds(NOVEMBER));
+        assertTrue(saved.isActive());
+        assertEquals(5400, durationOf(saved, NOVEMBER));
     }
 
     @Test
@@ -59,7 +61,7 @@ class TrainerWorkloadServiceTest {
 
         service.updateWorkload(change(WorkloadChange.Action.ADD, Duration.ofMinutes(30)));
 
-        assertEquals(5400, savedTrainer().getDurationSeconds(NOVEMBER));
+        assertEquals(5400, durationOf(savedTrainer(), NOVEMBER));
     }
 
     @Test
@@ -70,8 +72,8 @@ class TrainerWorkloadServiceTest {
         service.updateWorkload(change(WorkloadChange.Action.ADD, Duration.ofHours(1)));
 
         TrainerSummary saved = savedTrainer();
-        assertEquals(3600, saved.getDurationSeconds(NOVEMBER));
-        assertEquals(7200, saved.getDurationSeconds(YearMonth.of(2025, 12)));
+        assertEquals(3600, durationOf(saved, NOVEMBER));
+        assertEquals(7200, durationOf(saved, YearMonth.of(2025, 12)));
         assertEquals(2, saved.getYears().size());
     }
 
@@ -82,7 +84,7 @@ class TrainerWorkloadServiceTest {
 
         service.updateWorkload(change(WorkloadChange.Action.DELETE, Duration.ofHours(1)));
 
-        assertEquals(1800, savedTrainer().getDurationSeconds(NOVEMBER));
+        assertEquals(1800, durationOf(savedTrainer(), NOVEMBER));
     }
 
     @Test
@@ -91,7 +93,7 @@ class TrainerWorkloadServiceTest {
 
         service.updateWorkload(change(WorkloadChange.Action.ADD, Duration.ofSeconds(45)));
 
-        assertEquals(45, savedTrainer().getDurationSeconds(NOVEMBER));
+        assertEquals(45, durationOf(savedTrainer(), NOVEMBER));
     }
 
     @Test
@@ -106,7 +108,7 @@ class TrainerWorkloadServiceTest {
         TrainerSummary saved = savedTrainer();
         assertEquals("NewFirst", saved.getFirstName());
         assertEquals("NewLast", saved.getLastName());
-        assertFalse(saved.isStatus());
+        assertFalse(saved.isActive());
     }
 
     @Test
@@ -118,7 +120,7 @@ class TrainerWorkloadServiceTest {
                 () -> service.updateWorkload(change(WorkloadChange.Action.DELETE, Duration.ofHours(2))));
 
         verify(repository, never()).save(any());
-        assertEquals(3600, existing.getDurationSeconds(NOVEMBER));
+        assertEquals(3600, durationOf(existing, NOVEMBER));
     }
 
     @Test
@@ -163,10 +165,30 @@ class TrainerWorkloadServiceTest {
         return captor.getValue();
     }
 
-    private TrainerSummary trainerWith(YearMonth month, long seconds) {
-        TrainerSummary trainer = new TrainerSummary("trainer.username", "First", "Last", true);
-        trainer.setDurationSeconds(month, seconds);
+    private TrainerSummary trainerWith(YearMonth period, long seconds) {
+        TrainerSummary trainer = new TrainerSummary();
+        trainer.setUsername("trainer.username");
+        trainer.setFirstName("First");
+        trainer.setLastName("Last");
+        trainer.setActive(true);
+        MonthSummary month = new MonthSummary();
+        month.setMonth(period.getMonthValue());
+        month.setTrainingsSummaryDuration(seconds);
+        YearSummary year = new YearSummary();
+        year.setYear(period.getYear());
+        year.getMonths().add(month);
+        trainer.getYears().add(year);
         return trainer;
+    }
+
+    private long durationOf(TrainerSummary trainer, YearMonth period) {
+        return trainer.getYears().stream()
+                .filter(year -> year.getYear() == period.getYear())
+                .flatMap(year -> year.getMonths().stream())
+                .filter(month -> month.getMonth() == period.getMonthValue())
+                .mapToLong(MonthSummary::getTrainingsSummaryDuration)
+                .findFirst()
+                .orElse(0L);
     }
 
     private WorkloadChange change(WorkloadChange.Action action, Duration duration) {

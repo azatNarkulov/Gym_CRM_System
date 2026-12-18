@@ -3,6 +3,7 @@ package com.epam.service;
 import com.epam.domain.TrainingType;
 import com.epam.domain.TrainingTypeName;
 import com.epam.exception.TrainingTypeNotFoundException;
+import com.epam.exception.ValidationException;
 import com.epam.repository.TrainingTypeDao;
 import com.epam.service.impl.TrainingTypeServiceImpl;
 import org.junit.jupiter.api.Test;
@@ -40,13 +41,18 @@ public class TrainingTypeServiceImplTest {
         TrainingType type = new TrainingType();
         when(trainingTypeDao.findByName(TrainingTypeName.FITNESS)).thenReturn(Optional.of(type));
 
-        assertSame(type, service.findByName(TrainingTypeName.FITNESS));
+        assertSame(type, service.findByName("FITNESS"));
     }
 
     @Test
     public void shouldThrowWhenNotFound() {
         when(trainingTypeDao.findByName(TrainingTypeName.FITNESS)).thenReturn(Optional.empty());
 
-        assertThrows(TrainingTypeNotFoundException.class, () -> service.findByName(TrainingTypeName.FITNESS));
+        assertThrows(TrainingTypeNotFoundException.class, () -> service.findByName("FITNESS"));
+    }
+
+    @Test
+    public void shouldRejectUnknownName() {
+        assertThrows(ValidationException.class, () -> service.findByName("Yoga"));
     }
 }

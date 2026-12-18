@@ -71,6 +71,7 @@ public class TrainerWorkloadListener {
                 LOG.info("Skipped already processed workload message");
             }
         } catch (JsonProcessingException e) {
+            LOG.error("Invalid workload message JSON messageId={} transactionId={}", messageId, transactionId, e);
             throw new IllegalArgumentException("Invalid workload message JSON", e);
         } catch (RuntimeException e) {
             LOG.error("Failed to process workload message messageId={} transactionId={}", messageId, transactionId, e);
